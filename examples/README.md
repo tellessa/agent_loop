@@ -87,6 +87,30 @@ There is deliberately no arbitrary shell tool, file editing, streaming, retry
 system, persistent memory, or production sandbox. A final model answer is not
 proof a task succeeded; a coding agent also needs independent tests/checks.
 
+## Hello world with the Claude Agent SDK
+
+[hello_agent_sdk.py](hello_agent_sdk.py) is a separate, minimal example of the
+[Claude Agent SDK](https://code.claude.com/docs/en/agent-sdk/overview). The SDK
+supplies the loop that `run_agent` writes by hand; your program sends a prompt
+and reads messages as they arrive.
+
+Unlike `agent_loop.py`, it needs Python 3.10+, a dependency, internet access,
+and an Anthropic account, and **each run is billed or counts against your plan**.
+With [uv](https://docs.astral.sh/uv/), the dependency is installed for you from
+the comment block at the top of the script:
+
+```powershell
+$env:ANTHROPIC_API_KEY = "your-api-key"  # Skip if Claude Code is signed in
+uv run .\examples\hello_agent_sdk.py
+```
+
+Without uv, run `pip install claude-agent-sdk` in a virtual environment, then
+`python .\examples\hello_agent_sdk.py`. The first install downloads about 145 MB
+because the SDK bundles Claude Code.
+
+The script turns off the SDK's built-in tools (`tools=[]`) and ignores local
+Claude settings (`setting_sources=[]`), so it can only reply with text.
+
 ## Tests
 
 ```powershell
