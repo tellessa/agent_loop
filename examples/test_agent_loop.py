@@ -112,7 +112,7 @@ class AgentLoopTests(unittest.TestCase):
                          reply({}), reply(call(None, {})),
                          reply(*[call("lookup_price", {"item": "apple"})] * 9)]:
             with self.subTest(response=response), self.assertRaises(ValueError):
-                agent.run_agent("test", lambda messages: response)
+                agent.run_agent("test", lambda messages, response=response: response)
 
     def test_turn_limit_counts_model_requests(self):
         with self.assertRaisesRegex(RuntimeError, "after 2 model turns"):
