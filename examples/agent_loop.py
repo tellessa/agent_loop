@@ -1,9 +1,14 @@
 """A small agent loop: mock by default, or a local Ollama model. Standard library only."""
 
+# Malformed model output is bad data, not a caller's type mistake, so it raises
+# ValueError, which main() catches and the tests expect.
+# ruff: noqa: TRY004
+
 import argparse
 import json
 import sys
-from collections.abc import Any, Callable
+from collections.abc import Callable
+from typing import Any
 from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
@@ -97,22 +102,22 @@ def ollama_chat(messages: list[Message], model: str) -> Message:
     with build_opener(ProxyHandler({})).open(request, timeout=120) as response:
         body = json.load(response)
     if not isinstance(body, dict):
-        raise TypeError("Ollama response must be a JSON object.")
+        raise ValueError("Ollama response must be a JSON object.")
     if body.get("error"):
         raise RuntimeError(f"Ollama: {body['error']}")
     message = body.get("message")
     if not isinstance(message, dict):
-        raise TypeError("Ollama response has no message object.")
+        raise ValueError("Ollama response has no message object.")
     return message
 
 
 def execute_tool(call: Any) -> Message:
     if not isinstance(call, dict) or not isinstance(call.get("function"), dict):
-        raise TypeError("Malformed tool call: expected a function object.")
+        raise ValueError("Malformed tool call: expected a function object.")
     function = call["function"]
     name, arguments = function.get("name"), function.get("arguments")
     if not isinstance(name, str):
-        raise TypeError("Malformed tool call: expected a function name.")
+        raise ValueError("Malformed tool call: expected a function name.")
     result: dict[str, Any]
     try:
         if name not in ("lookup_price", "calculate_total"):
@@ -120,7 +125,7 @@ def execute_tool(call: Any) -> Message:
         if isinstance(arguments, str):
             arguments = json.loads(arguments)
         if not isinstance(arguments, dict):
-            raise TypeError("Tool arguments must be a JSON object.")
+            raise ValueError("Tool arguments must be a JSON object.")
         # Explicit dispatch is the trust boundary; never eval model-generated code.
         if name == "lookup_price":
             result = lookup_price(**arguments)
@@ -147,7 +152,7 @@ def run_agent(prompt: str, chat: Backend, max_turns: int = 8) -> str:
         calls = assistant.get("tool_calls", [])
         content = assistant.get("content", "")
         if not isinstance(calls, list) or not isinstance(content, str):
-            raise TypeError("Expected a tool_calls list and string content.")
+            raise ValueError("Expected a tool_calls list and string content.")
         # Keep the entire message, including any model-specific thinking fields.
         messages.append(assistant)
         if content:
